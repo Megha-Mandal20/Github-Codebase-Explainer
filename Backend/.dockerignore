@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 
 my-chroma-db/
+my-faiss-db/
 *.db
 *.db-shm
 *.db-wal

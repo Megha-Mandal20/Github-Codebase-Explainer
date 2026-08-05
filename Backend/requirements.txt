@@ -12,7 +12,7 @@ faiss-cpu
 langgraph-checkpoint-sqlite
 
 langchain-huggingface
-sentence-transformers
+
 langchain-text-splitters
 
 langchain-groq
