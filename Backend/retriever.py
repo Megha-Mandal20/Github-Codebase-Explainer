@@ -1,12 +1,12 @@
 from langchain_community.vectorstores import Chroma
-from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_huggingface import HuggingFaceEndpointEmbeddings
 from dotenv import load_dotenv
 import os
 
 load_dotenv()
 
 vector_store = Chroma(
-    embedding_function=HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2"),
+    embedding_function=HuggingFaceEndpointEmbeddings(model="sentence-transformers/all-MiniLM-L6-v2"),
     collection_name="github-repo-embeddings",
     persist_directory='./my-chroma-db'
 )
