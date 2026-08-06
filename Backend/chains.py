@@ -1,6 +1,6 @@
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_groq import ChatGroq
-from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_huggingface import HuggingFaceEndpointEmbeddings
 from langchain_community.vectorstores import FAISS
 from typing import TypedDict
 from langgraph.graph import StateGraph, START, END
@@ -27,7 +27,7 @@ model2 = ChatGroq(
 def get_retriever():
     vectorstore = FAISS.load_local(
     folder_path='./my-faiss-db',
-    embeddings=HuggingFaceEmbeddings(model_name="sentence-transformers/paraphrase-MiniLM-L3-v2"),
+    embeddings=HuggingFaceEndpointEmbeddings(model="sentence-transformers/paraphrase-MiniLM-L3-v2"),
     allow_dangerous_deserialization=True
     )
 
