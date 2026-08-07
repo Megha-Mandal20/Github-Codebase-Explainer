@@ -15,7 +15,9 @@ const page = () => {
     localStorage.setItem("thread_id", thread_id)
     console.log("Generated thread_id:", thread_id)
     
-    const response = await fetch('http://localhost:8000/ingest', {
+    const API_URL= process.env.NEXT_PUBLIC_API_URL ;
+
+    const response = await fetch(`${API_URL}/ingest`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({repo_url: url})

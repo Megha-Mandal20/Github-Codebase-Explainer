@@ -5,11 +5,11 @@ const page = () => {
     const [question, setQuestion] = useState("")
     const [messages, setMessages] = useState([])
     const [loading, setLoading] = useState(false)
-
+    const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
     const loadHistory = async (thread_id) => {
         const res = await fetch(
-            `http://localhost:8000/history/${thread_id}`
+            `${API_URL}/history/${thread_id}`
         )
         const data = await res.json()
         if (data.history) {
@@ -31,7 +31,7 @@ const page = () => {
 
         console.log("Question", question, "Thread ID", thread_id)
 
-        const res = await fetch("http://localhost:8000/ask", {
+        const res = await fetch(`${API_URL}/ask`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
