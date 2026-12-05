@@ -3,17 +3,25 @@ from fastapi import FastAPI, Depends
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from database import sessionLocal, engine, ChatHistory, Base
-from chains import ChatState, workflow
+from workflows.codebase import CodebaseState,workflow
 from sqlalchemy.orm import Session
 import uuid
+import state
+from relationships import extract_relationships
 
 app = FastAPI()
+
+print("🔥🔥🔥 THIS IS MY BACKEND MAIN.PY 🔥🔥🔥")
+
+@app.get("/test-cors")
+def test_cors():
+    return {"message": "CORS test"}
 
 Base.metadata.create_all(bind=engine)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=['http://localhost:3000',"https://github-codebase-explainer.vercel.app",],
+    allow_origins=['http://localhost:3000', 'http://localhost:3001', 'https://github-codebase-explainer.vercel.app'],
     allow_credentials=True,
     allow_methods=['*'],
     allow_headers=['*'],
@@ -26,7 +34,6 @@ class AskRequest(BaseModel):
     question: str
     threadId: str | None = None
 
-is_ingested = False
 
 def get_db():
     db = sessionLocal()
@@ -37,17 +44,46 @@ def get_db():
 
 @app.post("/ingest")
 def github_ingest(request: IngestRequest):
-    global is_ingested
+
+    print("🔥 STEP A: INGEST ENDPOINT ENTERED")
+    print("Repository URL:", request.repo_url)
+
+    print("🔥 STEP B: CALLING github_repo_to_embeddings")
+
     result = github_repo_to_embeddings(request.repo_url)
-    is_ingested = True
+
+    print("🔥 STEP C: RETURNED FROM github_repo_to_embeddings")
+    print("Documents loaded:", result["docs_loaded"])
+
+    print("🔥 STEP D: CALLING extract_relationships")
+
+    architecture = extract_relationships(result["docs"])
+
+    print("🔥 STEP E: RETURNED FROM extract_relationships")
+
+    nodes = architecture["nodes"]
+    edges = architecture["edges"]
+
+    state.is_ingested = True
+    state.nodes = nodes
+    state.edges = edges
+
+    print("🔥 STEP F: INGESTION COMPLETED")
+
     return {
         "status": "Ingestion complete. Ready to answer questions.",
-        "docs_loaded": result["docs_loaded"]
+        "docs_loaded": result["docs_loaded"],
+        "nodes": nodes,
+        "edges": edges
     }
 
 @app.post("/ask")
 def github_ask(request: AskRequest):
-    if not is_ingested:
+    print("🔥 ASK ENDPOINT CALLED")
+    print("Question:", request.question)
+    print("Thread ID:", request.threadId)
+
+    if not state.is_ingested:
         return {"answer": "Please ingest a GitHub repo first."}
     
     thread_id = request.threadId or str(uuid.uuid4())
@@ -55,10 +91,15 @@ def github_ask(request: AskRequest):
     
     ans = workflow.invoke(
         {
-            'question': request.question,
+            'main_query': request.question,
         },
         config=config
     )
+
+    print("FINAL GRAPH STATE:")
+    print(ans)
+    print("FINAL STATE KEYS:")
+    print(ans.keys())
     
     db = sessionLocal()
   
@@ -79,7 +120,7 @@ def github_ask(request: AskRequest):
     db.commit()
     db.close()
     
-    return {"answer": ans["answer"]}
+    return {"answer": ans["answer"], "query_type": ans["flowtype"]}
 
 @app.post("/new-session")
 def new_session():
@@ -106,7 +147,11 @@ def delete_session(thread_id: str, db: Session = Depends(get_db)):
 
 @app.get("/status")
 def get_status():
-    if is_ingested:
+    if state.is_ingested:
         return {"status": "Ingestion complete. Ready to answer questions."}
     else:
         return {"status": "Ingestion not yet complete. Please ingest a GitHub repo first."}
+print("🔥 REGISTERED ROUTES:")
+for route in app.routes:
+    print(route.path, route.methods)
+print("🔥🔥 END OF MAIN.PY REACHED")

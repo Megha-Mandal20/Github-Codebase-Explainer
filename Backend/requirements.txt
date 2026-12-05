@@ -8,6 +8,7 @@ langchain-core
 langchain-community
 langgraph
 faiss-cpu
+fastembed
 
 langgraph-checkpoint-sqlite
 

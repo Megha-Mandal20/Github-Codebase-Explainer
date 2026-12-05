@@ -1,14 +1,20 @@
-from langchain_huggingface import HuggingFaceEndpointEmbeddings
+from langchain_community.embeddings import FastEmbedEmbeddings
 from langchain_community.document_loaders import GitLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import FAISS
+from dotenv import load_dotenv
 import os
 import tempfile
 import shutil
+import ast
 
-embeddings = HuggingFaceEndpointEmbeddings(
-    model="sentence-transformers/all-MiniLM-L6-v2",
-    huggingfacehub_api_token=os.getenv("HUGGINGFACEHUB_API_TOKEN")
+load_dotenv()
+
+INDEX_PATH = "/app/data/faiss-db"
+
+embeddings = FastEmbedEmbeddings(
+    model_name="sentence-transformers/all-MiniLM-L6-v2",
+    cache_dir="/app/data/fastembed_cache",
 )
 
 def github_repo_to_embeddings(repo_url, local_path=None):
@@ -28,6 +34,11 @@ def github_repo_to_embeddings(repo_url, local_path=None):
        )
        docs = list(loader.load())
 
+       print("Number of documents:", len(docs))
+
+       for doc in docs[:5]:
+         print("File:", doc.metadata.get("source"))  
+
     except Exception as e:
        print(f"Main branch failed: {e}")
        print("Trying master branch...")
@@ -38,6 +49,11 @@ def github_repo_to_embeddings(repo_url, local_path=None):
          branch="master"
        )
        docs = list(loader.load())
+
+       print("Number of documents:", len(docs))
+
+       for doc in docs[:5]:
+         print("File:", doc.metadata.get("source"))
 
   
     docs = [
@@ -53,6 +69,20 @@ def github_repo_to_embeddings(repo_url, local_path=None):
 
     
     docs = docs[:15]  
+    for doc in docs:
+
+      source = doc.metadata.get("source", "")
+
+      if not source.endswith(".py"):
+        continue
+
+      try:
+        tree = ast.parse(doc.page_content)
+        print(f"Successfully parsed: {source}")
+      except SyntaxError as e:
+        print(f"Skipping invalid Python file: {source}")
+        print(f"Reason: {e}")
+        continue
 
     print(f"Loaded {len(docs)} filtered documents.")
 
@@ -64,12 +94,11 @@ def github_repo_to_embeddings(repo_url, local_path=None):
 
     chunks = splitter.split_documents(docs)
 
-    
     vectorstore = FAISS.from_documents(
         documents=chunks,
         embedding=embeddings,
-        )
-    vectorstore.save_local("./my-faiss-db")
+    )
+    vectorstore.save_local(INDEX_PATH)
 
     print(f"Stored {len(chunks)} chunks.")
 
@@ -78,7 +107,8 @@ def github_repo_to_embeddings(repo_url, local_path=None):
 
     return {
         "status": "success",
-        "docs_loaded": len(docs)
+        "docs_loaded": len(docs),
+        "docs":docs
     }
 
 
