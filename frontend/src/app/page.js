@@ -38,8 +38,10 @@ const page = () => {
       console.log("INGEST RAW RESPONSE:", text)
 
       if (!response.ok) {
-        throw new Error(`Ingestion failed with status ${response.status}`)
-      }
+    throw new Error(
+        `Status: ${response.status}\nBackend response: ${text}`
+         )
+    }
     
       //console.log(data)
 
@@ -56,10 +58,9 @@ const page = () => {
       )
       router.push('/chat_interface')
       }catch (error) {
+    console.error("Ingestion failed:", error)
 
-        console.error("Ingestion failed:", error)
-
-        alert("Failed to ingest repository")
+    alert(`Ingestion failed: ${error.message}`)
 
     }finally{
       setLoading(false)

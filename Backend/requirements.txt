@@ -12,8 +12,6 @@ fastembed
 
 langgraph-checkpoint-sqlite
 
-langchain-huggingface
-
 langchain-text-splitters
 
 langchain-groq
