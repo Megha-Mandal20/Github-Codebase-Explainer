@@ -6,7 +6,7 @@ from typing import Literal, TypedDict,Annotated
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel
-from langchain_huggingface import HuggingFaceEndpointEmbeddings
+from langchain_community.embeddings import FastEmbedEmbeddings
 from langchain_community.vectorstores import FAISS
 import state
 from dotenv import load_dotenv
@@ -49,15 +49,20 @@ class CodebaseState(TypedDict):
     change_plan_content:str
 
 def get_retriever():
+    embeddings = FastEmbedEmbeddings(
+        model_name="sentence-transformers/all-MiniLM-L6-v2",
+        cache_dir="/app/data/fastembed_cache"
+    )
+
     vectorstore = FAISS.load_local(
-    folder_path='./my-faiss-db',
-    embeddings=HuggingFaceEndpointEmbeddings(model="sentence-transformers/paraphrase-MiniLM-L3-v2"),
-    allow_dangerous_deserialization=True
+        folder_path="/app/data/faiss-db",
+        embeddings=embeddings,
+        allow_dangerous_deserialization=True
     )
 
     return vectorstore.as_retriever(
-    search_type="mmr",
-    search_kwargs={"k": 15, "fetch_k": 50}
+        search_type="mmr",
+        search_kwargs={"k": 15, "fetch_k": 50}
     )
 
 def route_after_query(state:CodebaseState):
